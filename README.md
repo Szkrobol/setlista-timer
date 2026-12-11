@@ -117,8 +117,9 @@ Import przyjmuje oba formaty i nadaje nowe identyfikatory przy kolizji.
 - Testy w przeglądarce (Puppeteer + Chrome, poza repozytorium): 46 sprawdzeń — tryb koncertu, pauza,
   następny/poprzedni, skróć set, skok do utworu, klawiatura, edytor, zapis po odświeżeniu,
   eksport i import JSON, wznowienie koncertu, offline, brak poziomego przewijania na 320 i 360 px.
-- Lighthouse (mobile, kategoria performance/accessibility/best-practices/SEO): **99 / 100 / 100 / 100**,
-  CLS 0. Wynik z serwera lokalnego; na GitHub Pages TTFB bywa wyższy.
+- Lighthouse (mobile) na produkcji https://szkrobol.github.io/setlista-timer/, 11.12.2026:
+  **performance 100 · accessibility 100 · best-practices 100 · SEO 100**, CLS 0,
+  FCP 0,9 s, LCP 1,0 s, TBT 70 ms. Na serwerze lokalnym wychodziło 99/100/100/100.
 - Tryb koncertu: cyfry 68 px na ekranie 360×640 i 190 px na desktopie, kontrast cyfr 19:1,
   kontrast licznika slotu 13:1 (WCAG AAA), wszystkie elementy w kadrze bez przewijania na 320×568, 360×640, 390×844.
 

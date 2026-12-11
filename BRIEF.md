@@ -109,7 +109,7 @@ Projekt uznajemy za skończony, gdy wszystkie punkty z „Kryteria akceptacji" s
 11. **Weryfikacja w przeglądarce poza repozytorium.** Puppeteer + systemowy Chrome: 46 sprawdzeń funkcjonalnych
     (tryb koncertu, pauza, skróć set, edytor, import/eksport, offline, 320 i 360 px). Skrypty nie trafiły do repo,
     bo wymagałyby `npm install`; w repo zostaje runner bez zależności (`tests/run.js`).
-12. **Wynik Lighthouse (mobile): 99 / 100 / 100 / 100** (performance, accessibility, best-practices, SEO), CLS 0.
+12. **Wynik Lighthouse (mobile) na produkcji: 100 / 100 / 100 / 100** (performance, accessibility, best-practices, SEO), CLS 0.
     Dwa błędy wyłapane audytem i naprawione: kontrast statusów w jasnym motywie (1.5:1 → AA) oraz przesunięcie
     układu 0.20 wywołane pojawianiem się przycisku „Zainstaluj" w nagłówku (teraz rezerwuje miejsce).
 
