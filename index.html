@@ -2,45 +2,237 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Setlista i timer koncertowy</title>
-<meta name="description" content="Setlista, czasy utworów, licznik slotu, alert przed końcem, offline na scenie.">
-<meta name="color-scheme" content="dark light">
+<meta name="description" content="Setlista, czasy utworów, licznik slotu, alert przed końcem, praca offline na scenie.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Setlista">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/app.css">
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-<main class="wrap">
-  <header class="hero">
-    <div class="brand"><span class="mark">TS</span> Szkrobol · projekt</div>
-    <h1>Setlista i timer koncertowy</h1>
-    <p class="lead">Setlista, czasy utworów, licznik slotu, alert przed końcem, offline na scenie.</p>
-    <div class="badges">
-      <span class="badge wip">w budowie</span>
-      <span class="badge">bez zależności od Base44</span>
-      <span class="badge">GitHub Pages</span>
-      <span class="badge">MIT</span>
-    </div>
-  </header>
+<a class="skip-link" href="#main">Przejdź do treści</a>
 
-  <section class="card">
-    <h2>Co tu będzie</h2>
-    <p>To jest szkielet repozytorium. Aplikacja powstaje w sesji-orchestratorze, zgodnie z briefem i kryteriami akceptacji.</p>
-    <h3>Dokumenty</h3>
-    <ul>
-      <li><a href="https://github.com/Szkrobol/setlista-timer/blob/main/BRIEF.md">BRIEF.md</a> — zakres, ekrany, kryteria akceptacji</li>
-      <li><a href="https://github.com/Szkrobol/setlista-timer/blob/main/README.md">README.md</a> — jak uruchomić i wdrożyć</li>
-      <li><a href="https://github.com/Szkrobol/setlista-timer/issues/1">Issue #1</a> — zadanie orchestratora</li>
-    </ul>
-    <div class="btn-row">
-      <a class="btn primary" href="https://github.com/Szkrobol/setlista-timer">Repozytorium</a>
-      <a class="btn" href="https://github.com/Szkrobol/setlista-timer/blob/main/BRIEF.md">Brief</a>
+<header class="appbar" id="appbar">
+  <a class="appbar__brand" href="#/"><span class="mark">ST</span><span>Setlista</span></a>
+  <nav class="appbar__nav" aria-label="Nawigacja">
+    <a href="#/" data-nav="list">Setlisty</a>
+    <a href="#/settings" data-nav="settings">Ustawienia</a>
+    <button id="installBtn" class="btn btn--sm is-hidden" type="button">Zainstaluj</button>
+  </nav>
+</header>
+
+<main id="main">
+  <noscript><p class="empty">Ta aplikacja potrzebuje JavaScriptu. Włącz go w przeglądarce i odśwież stronę.</p></noscript>
+
+  <!-- ===== Lista setlist ===== -->
+  <section id="view-list" class="view" hidden>
+    <div class="page-head">
+      <h1>Setlisty</h1>
+      <p class="muted">Czasy utworów, slot i alert przed końcem. Wszystko lokalnie, bez internetu.</p>
+    </div>
+
+    <div id="resumeCard" class="card card--resume" hidden>
+      <div>
+        <strong>Przerwany koncert</strong>
+        <p id="resumeText" class="muted small"></p>
+      </div>
+      <div class="row">
+        <button id="resumeBtn" class="btn btn--primary btn--sm" type="button">Wznów</button>
+        <button id="resumeDrop" class="btn btn--sm btn--ghost" type="button">Odrzuć</button>
+      </div>
+    </div>
+
+    <div id="setlistGrid" class="setlist-grid"></div>
+
+    <p id="emptyState" class="empty" hidden>
+      Nie masz jeszcze żadnej setlisty. Zacznij od nowej albo zaimportuj plik JSON.
+    </p>
+
+    <div class="row row--wrap actions">
+      <button id="newSetlist" class="btn btn--primary" type="button">+ Nowa setlista</button>
+      <button id="importAllBtn" class="btn" type="button">Import JSON</button>
+      <input id="importAllInput" type="file" accept="application/json,.json" hidden>
+    </div>
+
+    <p class="muted small note">
+      Instalacja: w Chrome menu ⋮ → „Zainstaluj aplikację". Na iPhonie Safari → Udostępnij → „Dodaj do ekranu początkowego".
+    </p>
+  </section>
+
+  <!-- ===== Edytor ===== -->
+  <section id="view-edit" class="view" hidden>
+    <div class="row row--between page-head">
+      <a href="#/" class="btn btn--sm btn--ghost">← Setlisty</a>
+      <button id="editStart" class="btn btn--primary" type="button">Start koncertu</button>
+    </div>
+
+    <div class="card">
+      <label class="field">
+        <span>Nazwa setlisty</span>
+        <input id="editName" type="text" maxlength="80" autocomplete="off" placeholder="np. Zelene Nebo · piątek">
+      </label>
+      <div class="field-grid">
+        <label class="field">
+          <span>Slot (mm:ss)</span>
+          <input id="editSlot" type="text" inputmode="numeric" autocomplete="off" placeholder="45:00" aria-describedby="editSlotHint">
+        </label>
+        <div class="field">
+          <span>Suma utworów</span>
+          <output id="editTotal">0:00</output>
+        </div>
+        <div class="field">
+          <span>Status slotu</span>
+          <output id="editStatus">—</output>
+        </div>
+      </div>
+      <p id="editSlotHint" class="muted small">Wpisz czas jak <code>45:00</code> albo same minuty. Zmiana slotu dotyczy tylko tej setlisty.</p>
+    </div>
+
+    <div class="card">
+      <div class="row row--between">
+        <h2>Utwory</h2>
+        <button id="addSong" class="btn btn--primary btn--sm" type="button">+ Dodaj utwór</button>
+      </div>
+      <ol id="songList" class="songs"></ol>
+      <p class="muted small">
+        Kolejność: przeciągnij uchwyt albo użyj strzałek. „Pomiń w skróconym" sprawia, że utwór wypada po włączeniu trybu
+        „skróć set" w trakcie koncertu.
+      </p>
+    </div>
+
+    <div class="row row--wrap actions">
+      <button id="exportSetlist" class="btn btn--sm" type="button">Eksport JSON</button>
+      <button id="duplicateSetlist" class="btn btn--sm" type="button">Duplikuj</button>
+      <button id="deleteSetlist" class="btn btn--sm btn--danger" type="button">Usuń setlistę</button>
     </div>
   </section>
 
-  <footer>
-    <span>Tymoteusz Szkrobol · 11.12.2026</span>
-    <span>Działa bez Base44: statyczny hosting, zero encji i backendów.</span>
-  </footer>
+  <!-- ===== Tryb koncertu ===== -->
+  <section id="view-live" class="view live" hidden aria-label="Tryb koncertu">
+    <div class="live__top">
+      <button id="liveExit" class="iconbtn" type="button" aria-label="Zakończ tryb koncertu">✕</button>
+      <div class="live__meta">
+        <strong id="liveSetName">—</strong>
+        <span id="liveStage">na scenie 0:00 · slot do 00:00</span>
+      </div>
+      <button id="liveFullscreen" class="iconbtn" type="button" aria-label="Pełny ekran">⛶</button>
+    </div>
+
+    <div id="liveAlert" class="live__alert" role="status" aria-live="polite" hidden></div>
+
+    <div class="live__slot">
+      <div class="live__slotLabel">do końca slotu</div>
+      <div id="liveSlotRemaining" class="live__slotTime">45:00</div>
+      <div class="bar" aria-hidden="true"><i id="liveSlotBar"></i></div>
+    </div>
+
+    <div class="live__song">
+      <div id="liveSongIndex" class="live__songIndex">1 / 1</div>
+      <h2 id="liveSongTitle" class="live__songTitle">—</h2>
+      <div id="liveSongTime" class="live__songTime">0:00</div>
+      <div id="liveSongOf" class="live__songOf">z 0:00</div>
+      <div class="bar bar--song" aria-hidden="true"><i id="liveSongBar"></i></div>
+      <div id="liveNext" class="live__next">Następny: —</div>
+      <p id="liveNote" class="live__note" hidden></p>
+    </div>
+
+    <div class="live__controls">
+      <button id="livePrev" class="livebtn" type="button" aria-label="Poprzedni utwór">⏮</button>
+      <button id="livePlay" class="livebtn livebtn--main" type="button" aria-label="Pauza">⏸</button>
+      <button id="liveNextBtn" class="livebtn" type="button" aria-label="Następny utwór">⏭</button>
+    </div>
+
+    <div class="live__footer">
+      <button id="liveJumpToggle" class="btn btn--sm" type="button" aria-expanded="false" aria-controls="liveJump">Skocz do utworu</button>
+      <button id="liveShorten" class="btn btn--sm" type="button" aria-pressed="false">Skróć set</button>
+      <span id="liveHint" class="live__hint"></span>
+    </div>
+
+    <div id="liveJump" class="live__jump" hidden></div>
+  </section>
+
+  <!-- ===== Ustawienia ===== -->
+  <section id="view-settings" class="view" hidden>
+    <div class="page-head">
+      <h1>Ustawienia</h1>
+      <p class="muted">Domyślne wartości dla nowych setlist i zachowanie trybu koncertu.</p>
+    </div>
+
+    <div class="card">
+      <h2>Slot i alerty</h2>
+      <div class="field-grid">
+        <label class="field">
+          <span>Domyślny slot (mm:ss)</span>
+          <input id="setSlot" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Alert 1 (min przed końcem)</span>
+          <input id="setAlert1" type="number" min="1" max="60" step="1" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Alert 2 (min przed końcem)</span>
+          <input id="setAlert2" type="number" min="1" max="60" step="1" inputmode="numeric">
+        </label>
+      </div>
+      <p class="muted small">Alert 1 to wcześniejszy próg (domyślnie 5 min), alert 2 to próg krytyczny (domyślnie 2 min).</p>
+    </div>
+
+    <div class="card">
+      <h2>Tryb koncertu</h2>
+      <div class="switch-row">
+        <label class="switch">
+          <input id="setSound" type="checkbox">
+          <span>Sygnał dźwiękowy przy alercie</span>
+        </label>
+        <label class="switch">
+          <input id="setVibrate" type="checkbox">
+          <span>Wibracja przy alercie</span>
+        </label>
+        <label class="switch">
+          <input id="setWakeLock" type="checkbox">
+          <span>Nie wygaszaj ekranu (Wake Lock)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dane</h2>
+      <p class="muted small">Wszystko trzymamy w pamięci przeglądarki (localStorage). Zrób eksport przed czyszczeniem danych przeglądarki.</p>
+      <div class="row row--wrap">
+        <button id="exportAll" class="btn btn--sm" type="button">Eksport wszystkich setlist</button>
+        <button id="importAll2" class="btn btn--sm" type="button">Import JSON</button>
+        <button id="wipeAll" class="btn btn--sm btn--danger" type="button">Usuń wszystkie dane</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Status</h2>
+      <ul class="plain-list">
+        <li>Wersja aplikacji: <span id="appVersion">—</span></li>
+        <li>Offline (service worker): <span id="swStatus">sprawdzam…</span></li>
+        <li>Wake Lock: <span id="wakeStatus">sprawdzam…</span></li>
+      </ul>
+    </div>
+  </section>
+
 </main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<footer class="site-footer">
+  <span>Tymoteusz Szkrobol · MIT</span>
+  <span>Zero Base44: statyczny hosting, dane w przeglądarce.</span>
+</footer>
+
+<script src="assets/setlist-core.js"></script>
+<script src="assets/app.js"></script>
 </body>
 </html>
